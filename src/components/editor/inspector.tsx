@@ -27,20 +27,24 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { TIER_LABEL, qualityLabel, type DeviceProfile } from "@/lib/editor/device";
 import { updateClip, updateClipFilter } from "@/lib/editor/project";
 import {
   ASPECT_RATIOS,
+  BLEND_MODES,
   CAPTION_STYLES,
   EFFECTS,
   FILTER_PRESETS,
   FONTS,
+  SHAPES,
   TRANSITIONS,
+  shapeById,
 } from "@/lib/editor/presets";
 import { formatDuration } from "@/lib/editor/time";
-import type { Clip, FilterSettings, Project } from "@/lib/editor/types";
+import type { Clip, FilterSettings, Project, ShapeKind } from "@/lib/editor/types";
 import { cn } from "@/lib/utils";
 
-type TabId = "clip" | "cor" | "efeitos" | "texto" | "audio" | "projeto";
+type TabId = "clip" | "cor" | "efeitos" | "forma" | "texto" | "audio" | "projeto";
 
 function Field({
   label,
@@ -102,9 +106,11 @@ function SliderField({
 export function Inspector({
   project,
   clip,
+  device,
   onApply,
   onAddText,
   onAddCaption,
+  onAddShape,
   onExportSubtitles,
   onImportSubtitles,
   onDetectSilence,
@@ -114,9 +120,11 @@ export function Inspector({
 }: {
   project: Project;
   clip: Clip | null;
+  device: DeviceProfile | null;
   onApply: (updater: (project: Project) => Project) => void;
   onAddText: () => void;
   onAddCaption: () => void;
+  onAddShape: (kind: ShapeKind) => void;
   onExportSubtitles: () => void;
   onImportSubtitles: (file: File) => void;
   onDetectSilence: () => void;
@@ -145,23 +153,26 @@ export function Inspector({
         onValueChange={(value) => setTab(value as TabId)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList className="mx-3 mt-3 grid shrink-0 grid-cols-6">
-          <TabsTrigger value="clip" className="text-[0.62rem]">
+        <TabsList className="mx-3 mt-3 grid shrink-0 grid-cols-7">
+          <TabsTrigger value="clip" className="text-[0.58rem]">
             Clipe
           </TabsTrigger>
-          <TabsTrigger value="cor" className="text-[0.62rem]">
+          <TabsTrigger value="cor" className="text-[0.58rem]">
             Cor
           </TabsTrigger>
-          <TabsTrigger value="efeitos" className="text-[0.62rem]">
+          <TabsTrigger value="efeitos" className="text-[0.58rem]">
             Efeito
           </TabsTrigger>
-          <TabsTrigger value="texto" className="text-[0.62rem]">
+          <TabsTrigger value="forma" className="text-[0.58rem]">
+            Forma
+          </TabsTrigger>
+          <TabsTrigger value="texto" className="text-[0.58rem]">
             Texto
           </TabsTrigger>
-          <TabsTrigger value="audio" className="text-[0.62rem]">
+          <TabsTrigger value="audio" className="text-[0.58rem]">
             Áudio
           </TabsTrigger>
-          <TabsTrigger value="projeto" className="text-[0.62rem]">
+          <TabsTrigger value="projeto" className="text-[0.58rem]">
             Proj.
           </TabsTrigger>
         </TabsList>
@@ -542,14 +553,148 @@ export function Inspector({
                     </SelectContent>
                   </Select>
                 </Field>
+                <Field label="Modo de mesclagem">
+                  <Select
+                    value={clip.blend}
+                    onValueChange={(value) => patch({ blend: value as Clip["blend"] })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {BLEND_MODES.map((mode) => (
+                        <SelectItem key={mode.id} value={mode.id}>
+                          {mode.name} · {mode.hint}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  A transição aparece no início do clipe e o efeito vale para toda a duração. Tudo é
-                  desenhado no mesmo render da exportação.
+                  A transição aparece no início do clipe e o efeito vale para toda a duração. O modo
+                  de mesclagem mistura o clipe com o que está embaixo. Tudo é desenhado no mesmo
+                  render da exportação.
                 </p>
               </>
             ) : (
               <p className="text-sm text-muted-foreground">
                 Selecione um clipe para aplicar efeitos.
+              </p>
+            )}
+          </TabsContent>
+
+          <TabsContent value="forma" className="mt-0 space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-[0.7rem] uppercase tracking-wider text-muted-foreground">
+                Adicionar sobreposição
+              </Label>
+              <div className="grid grid-cols-3 gap-1.5">
+                {SHAPES.map((shape) => (
+                  <Button
+                    key={shape.id}
+                    size="sm"
+                    variant="outline"
+                    className="gap-1 text-[0.68rem]"
+                    onClick={() => onAddShape(shape.id)}
+                  >
+                    {shape.name}
+                    {shape.premium ? <Crown className="size-3 text-premium" /> : null}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            {clip?.kind === "shape" && clip.shape ? (
+              <>
+                <Field label="Forma">
+                  <Select
+                    value={clip.shape.kind}
+                    onValueChange={(value) =>
+                      patch({
+                        shape: { ...clip.shape!, kind: value as ShapeKind },
+                        label: `Forma · ${shapeById(value as ShapeKind).name}`,
+                      })
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SHAPES.map((shape) => (
+                        <SelectItem key={shape.id} value={shape.id}>
+                          {shape.name}
+                          {shape.premium ? " · premium" : ""}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Cor">
+                    <input
+                      type="color"
+                      aria-label="Cor da forma"
+                      value={clip.shape.color}
+                      onChange={(event) =>
+                        patch({ shape: { ...clip.shape!, color: event.target.value } })
+                      }
+                      className="h-9 w-full rounded-md border border-input bg-transparent"
+                    />
+                  </Field>
+                  <Field label="Segunda cor">
+                    <input
+                      type="color"
+                      aria-label="Segunda cor da forma"
+                      value={clip.shape.color2}
+                      onChange={(event) =>
+                        patch({ shape: { ...clip.shape!, color2: event.target.value } })
+                      }
+                      className="h-9 w-full rounded-md border border-input bg-transparent"
+                    />
+                  </Field>
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label className="text-[0.7rem] uppercase tracking-wider text-muted-foreground">
+                    Degradê entre as cores
+                  </Label>
+                  <Switch
+                    checked={clip.shape.gradient}
+                    onCheckedChange={(value) =>
+                      patch({ shape: { ...clip.shape!, gradient: value } })
+                    }
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Field label="Contorno">
+                    <input
+                      type="color"
+                      aria-label="Cor do contorno da forma"
+                      value={clip.shape.stroke}
+                      onChange={(event) =>
+                        patch({ shape: { ...clip.shape!, stroke: event.target.value } })
+                      }
+                      className="h-9 w-full rounded-md border border-input bg-transparent"
+                    />
+                  </Field>
+                  <SliderField
+                    label="Espessura"
+                    value={clip.shape.strokeWidth}
+                    min={0}
+                    max={24}
+                    step={1}
+                    onChange={(value) => patch({ shape: { ...clip.shape!, strokeWidth: value } })}
+                    format={(value) => `${Math.round(value)}`}
+                  />
+                </div>
+                <p className="rounded-lg border border-border/70 bg-surface/60 p-2 text-[0.7rem] leading-relaxed text-muted-foreground">
+                  A forma fica numa trilha própria (“Formas”), acima do vídeo. Escala, rotação,
+                  opacidade e cantos vêm da aba Clipe; o modo de mesclagem, da aba Efeito.
+                </p>
+              </>
+            ) : (
+              <p className="rounded-xl border border-dashed border-border bg-surface/50 p-4 text-sm text-muted-foreground">
+                Adicione uma forma para criar faixas, degradês e molduras sobre o vídeo. Selecione
+                um clipe de forma na timeline para trocar cor, contorno e degradê.
               </p>
             )}
           </TabsContent>
@@ -845,6 +990,26 @@ export function Inspector({
                 }
                 className="h-9 w-full rounded-md border border-input bg-transparent"
               />
+            </Field>
+            <Field label="Perfil do aparelho">
+              <div className="space-y-1 rounded-xl border border-border/70 bg-surface/60 p-3 text-xs leading-relaxed text-muted-foreground">
+                <p className="text-foreground">
+                  {device
+                    ? `${TIER_LABEL[device.tier]} · ${device.reason}`
+                    : "Detectando aparelho…"}
+                </p>
+                <p>
+                  {device
+                    ? `Conexão ${device.connection}${device.touch ? " · toque" : ""}${
+                        device.reducedMotion ? " · reduzir movimento" : ""
+                      }`
+                    : "A prévia usa 720p até a detecção terminar."}
+                </p>
+                <p>
+                  Qualidade efetiva:{" "}
+                  {qualityLabel(project.previewQuality, device?.tier ?? "padrao")}
+                </p>
+              </div>
             </Field>
             <div className="space-y-2 rounded-xl border border-border/70 bg-surface/60 p-3 text-xs text-muted-foreground">
               <p>

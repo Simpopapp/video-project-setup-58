@@ -42,8 +42,8 @@
 - [x] Ajustes de cor e filtros com intensidade + presets de look
 - [x] Velocidade, reverso, presets de curva
 - [x] Transições com duração e efeitos de câmera
-- [ ] Formas, sobreposições procedurais e modos de mesclagem (PiP e cantos arredondados já funcionam)
-- [x] `Gates F5:` ajustes alteram a prévia e são reversíveis · transição mistura no intervalo · 2x encurta duração
+- [x] Formas, sobreposições procedurais e modos de mesclagem (aba Forma: retângulo, elipse, triângulo, estrela, linha e anel numa trilha própria "Formas", com degradê e contorno; 8 modos de mesclagem no canvas)
+- [x] `Gates F5:` ajustes alteram a prévia e são reversíveis · transição mistura no intervalo · 2x encurta duração · forma desenha na prévia (pixel central 242,169,75 sobre fundo 13,11,10) · mesclagem "multiplicar" escurece na proporção esperada (13,8,3) · 6 testes de forma verdes
 
 ## Fase 6 — Exportação
 - [x] Diálogo de exportação com presets por plataforma, resolução, fps, codec
@@ -61,8 +61,8 @@
 - [x] Qualidade de prévia ajustável (auto/alta/baixa)
 - [x] Atalhos de teclado, foco visível, `aria-label`, contraste, redução de movimento
 - [x] Estados vazios, erro e toasts; `head()` único por rota
-- [ ] Perfil de aparelho e modo leve automático (hoje a qualidade é escolhida manualmente)
-- [x] `Gates F8:` build + tsc + lint (0 erros) + 25 testes verdes · fluxo criar→modelo→legenda→exportar exercitado no preview
+- [x] Perfil de aparelho e modo leve automático (núcleos, memória, conexão e economia de dados definem 480p, 720p ou 1080p quando a qualidade está em automático; perfil visível na aba Proj.)
+- [x] `Gates F8:` build + tsc + lint (0 erros) + 38 testes verdes · fluxo criar→modelo→legenda→exportar exercitado no preview · perfil detectado no preview ("Alto · 17 núcleos · 32 GB", qualidade efetiva 1080p) · 5 classes de aparelho cobertas por teste
 
-> Próximo remix: Fase 5 (formas/sobreposições/modos de mesclagem) e Fase 8 (perfil automático de aparelho).
+> Projeto 1 concluído: as 9 fases fecharam com gates verdes. O remix segue no `roadmap-proj2.md` (F0 — prova técnica).
 > Aviso conhecido: em modo dev o TanStack Start avisa "hydration failed" por causa do code-splitting das rotas; a página se regenera no cliente e funciona. Não ocorre no build de produção.

@@ -1,6 +1,6 @@
-import { filterPresetCss, fontStack } from "./presets";
+import { blendOperation, filterPresetCss, fontStack } from "./presets";
 import { clamp } from "./time";
-import type { Clip, Project, TextSettings } from "./types";
+import type { Clip, Project, ShapeSettings, TextSettings } from "./types";
 
 export interface RenderMedia {
   getVideo: (clipId: string, mediaId: string) => HTMLVideoElement | null;
@@ -215,6 +215,100 @@ function drawTextContent(
   ctx.shadowOffsetY = 0;
 }
 
+function shapeFill(
+  ctx: CanvasRenderingContext2D,
+  shape: ShapeSettings,
+  height: number,
+): string | CanvasGradient {
+  if (!shape.gradient) return shape.color;
+  const gradient = ctx.createLinearGradient(0, -height / 2, 0, height / 2);
+  gradient.addColorStop(0, shape.color);
+  gradient.addColorStop(1, shape.color2);
+  return gradient;
+}
+
+/** Sobreposições procedurais: desenhadas no mesmo render da prévia e da exportação. */
+function drawShapeContent(
+  ctx: CanvasRenderingContext2D,
+  shape: ShapeSettings,
+  width: number,
+  height: number,
+): void {
+  const fill = shapeFill(ctx, shape, height);
+  const lineWidth = Math.max(0, shape.strokeWidth) * (height / 1080);
+  const box = Math.min(width, height) * 0.8;
+
+  const paint = (path: () => void) => {
+    ctx.beginPath();
+    path();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (lineWidth > 0) {
+      ctx.lineWidth = lineWidth;
+      ctx.strokeStyle = shape.stroke;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+  };
+
+  if (shape.kind === "rect") {
+    paint(() => ctx.rect(-width / 2, -height / 2, width, height));
+    return;
+  }
+  if (shape.kind === "line") {
+    const thickness = Math.max(4, height * 0.045);
+    paint(() => ctx.rect(-width / 2, -thickness / 2, width, thickness));
+    return;
+  }
+  if (shape.kind === "ellipse") {
+    paint(() => ctx.ellipse(0, 0, box / 2, box / 2, 0, 0, Math.PI * 2));
+    return;
+  }
+  if (shape.kind === "triangle") {
+    paint(() => {
+      ctx.moveTo(0, -box / 2);
+      ctx.lineTo(box / 2, box / 2);
+      ctx.lineTo(-box / 2, box / 2);
+      ctx.closePath();
+    });
+    return;
+  }
+  if (shape.kind === "star") {
+    paint(() => {
+      const outer = box / 2;
+      const inner = outer * 0.45;
+      for (let index = 0; index < 10; index += 1) {
+        const radius = index % 2 === 0 ? outer : inner;
+        const angle = -Math.PI / 2 + (index * Math.PI) / 5;
+        const x = Math.cos(angle) * radius;
+        const y = Math.sin(angle) * radius;
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+    });
+    return;
+  }
+
+  const outer = box / 2;
+  const inner = outer * 0.62;
+  ctx.beginPath();
+  ctx.arc(0, 0, outer, 0, Math.PI * 2);
+  ctx.arc(0, 0, inner, 0, Math.PI * 2, true);
+  ctx.fillStyle = fill;
+  ctx.fill("evenodd");
+  if (lineWidth > 0) {
+    ctx.lineWidth = lineWidth;
+    ctx.strokeStyle = shape.stroke;
+    ctx.beginPath();
+    ctx.arc(0, 0, outer, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, inner, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
 function drawClip(
   ctx: CanvasRenderingContext2D,
   clip: Clip,
@@ -275,6 +369,7 @@ function drawClip(
 
   ctx.save();
   ctx.globalAlpha = clamp(alpha, 0, 1);
+  ctx.globalCompositeOperation = blendOperation(clip.blend);
   ctx.translate(
     width / 2 + (clip.transform.x / 100) * width + offsetX,
     height / 2 + (clip.transform.y / 100) * height + offsetY,
@@ -344,6 +439,8 @@ function drawClip(
     ctx.fillRect(-width / 2, -height / 2, width, height);
   } else if (clip.kind === "text" && clip.text) {
     drawTextContent(ctx, clip.text, progress, width, height);
+  } else if (clip.kind === "shape" && clip.shape) {
+    drawShapeContent(ctx, clip.shape, width, height);
   }
 
   ctx.filter = "none";

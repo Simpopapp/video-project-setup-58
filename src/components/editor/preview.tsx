@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 
+import { previewHeight, type DeviceProfile } from "@/lib/editor/device";
 import { getImage, getVideo } from "@/lib/editor/media";
 import { aspectSize } from "@/lib/editor/presets";
 import { drawFrame } from "@/lib/editor/render";
@@ -11,15 +12,16 @@ export function Preview({
   time,
   playing,
   mediaVersion,
+  device,
 }: {
   project: Project;
   time: number;
   playing: boolean;
   mediaVersion: number;
+  device: DeviceProfile | null;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const height =
-    project.previewQuality === "baixa" ? 480 : project.previewQuality === "alta" ? 1080 : 720;
+  const height = previewHeight(project.previewQuality, device?.tier ?? "padrao");
   const size = aspectSize(project.aspect, height);
 
   useEffect(() => {

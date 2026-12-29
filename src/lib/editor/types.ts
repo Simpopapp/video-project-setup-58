@@ -1,6 +1,16 @@
 export type AspectRatio = "9:16" | "16:9" | "1:1" | "4:5" | "4:3";
 export type TrackKind = "video" | "text" | "audio";
-export type ClipKind = "video" | "image" | "audio" | "text" | "color";
+export type ClipKind = "video" | "image" | "audio" | "text" | "color" | "shape";
+export type ShapeKind = "rect" | "ellipse" | "triangle" | "star" | "line" | "ring";
+export type BlendMode =
+  | "normal"
+  | "multiply"
+  | "screen"
+  | "overlay"
+  | "darken"
+  | "lighten"
+  | "color-dodge"
+  | "difference";
 export type TransitionKind = "none" | "fade" | "zoom" | "wipe" | "spin" | "glitch";
 export type EffectKind = "none" | "shake" | "pulse" | "flash" | "grain";
 export type TextAnimation = "none" | "typewriter" | "pop" | "karaoke" | "neon" | "glitch";
@@ -42,6 +52,15 @@ export interface TextSettings {
   shadow: boolean;
 }
 
+export interface ShapeSettings {
+  kind: ShapeKind;
+  color: string;
+  color2: string;
+  gradient: boolean;
+  stroke: string;
+  strokeWidth: number;
+}
+
 export interface Clip {
   id: string;
   kind: ClipKind;
@@ -62,6 +81,8 @@ export interface Clip {
   rounded: number;
   mediaId: string;
   text: TextSettings | null;
+  shape: ShapeSettings | null;
+  blend: BlendMode;
   color: string;
   premium: boolean;
   label: string;

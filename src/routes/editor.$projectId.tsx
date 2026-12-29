@@ -30,14 +30,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { generateMusicLoop } from "@/lib/editor/audio-gen";
+import { detectDeviceProfile, type DeviceProfile } from "@/lib/editor/device";
 import { downloadBlob, exportFrameBlob } from "@/lib/editor/export";
 import { ensureMediaUrl, hasUrl, importMediaFile, registerMediaBlob } from "@/lib/editor/media";
 import { ASPECT_RATIOS, DEFAULT_TEXT } from "@/lib/editor/presets";
 import {
   MIN_CLIP,
   addClip,
+  addShapeClip,
   applySilenceCuts,
   createClip,
+  createShapeClip,
   createTrack,
   duplicateClip,
   findClip,
@@ -50,7 +53,7 @@ import { detectSilencesFromBlob } from "@/lib/editor/silence";
 import { getMedia, putMedia } from "@/lib/editor/storage";
 import { cuesFromProject, parseSubtitles, toSrt } from "@/lib/editor/subtitles";
 import { formatDuration, uid } from "@/lib/editor/time";
-import type { MediaAsset, Project, TrackKind } from "@/lib/editor/types";
+import type { MediaAsset, Project, ShapeKind, TrackKind } from "@/lib/editor/types";
 import { useEditor } from "@/lib/editor/use-editor";
 import { usePlayback } from "@/lib/editor/use-playback";
 
@@ -85,6 +88,11 @@ function EditorPage() {
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
   const [mediaVersion, setMediaVersion] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
+  const [device, setDevice] = useState<DeviceProfile | null>(null);
+
+  useEffect(() => {
+    setDevice(detectDeviceProfile());
+  }, []);
 
   const selected =
     project && selectedClipId ? (findClip(project, selectedClipId)?.clip ?? null) : null;
@@ -188,6 +196,12 @@ function EditorPage() {
         }),
       ),
     );
+  };
+
+  const addShape = (kind: ShapeKind) => {
+    const clip = createShapeClip(kind, time);
+    apply((state) => addShapeClip(state, clip));
+    setSelectedClipId(clip.id);
   };
 
   const splitAtPlayhead = () => {
@@ -426,7 +440,13 @@ function EditorPage() {
       <div className="flex flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-h-0 flex-col">
           <div className="flex h-[38vh] min-h-[220px] flex-col lg:h-auto lg:flex-1">
-            <Preview project={project} time={time} playing={playing} mediaVersion={mediaVersion} />
+            <Preview
+              project={project}
+              time={time}
+              playing={playing}
+              mediaVersion={mediaVersion}
+              device={device}
+            />
           </div>
 
           <div className="flex items-center gap-1.5 border-t border-border bg-surface px-2 py-2">
@@ -530,9 +550,11 @@ function EditorPage() {
           <Inspector
             project={project}
             clip={selected}
+            device={device}
             onApply={apply}
             onAddText={addText}
             onAddCaption={addCaption}
+            onAddShape={addShape}
             onExportSubtitles={exportSubtitles}
             onImportSubtitles={importSubtitles}
             onDetectSilence={detectSilence}

@@ -1,10 +1,13 @@
-import { DEFAULT_FILTER, DEFAULT_TEXT, isPremiumFilter } from "./presets";
+import { DEFAULT_FILTER, DEFAULT_SHAPE, DEFAULT_TEXT, isPremiumFilter, shapeById } from "./presets";
 import { clamp, uid } from "./time";
 import type {
   AspectRatio,
+  BlendMode,
   Clip,
   ClipKind,
   Project,
+  ShapeKind,
+  ShapeSettings,
   Template,
   TextSettings,
   Track,
@@ -33,6 +36,8 @@ export interface ClipInit {
   mediaId?: string;
   color?: string;
   text?: TextSettings | null;
+  shape?: ShapeSettings | null;
+  blend?: BlendMode;
   inPoint?: number;
   premium?: boolean;
 }
@@ -58,6 +63,8 @@ export function createClip(init: ClipInit): Clip {
     rounded: 0,
     mediaId: init.mediaId ?? "",
     text: init.text ?? null,
+    shape: init.shape ?? null,
+    blend: init.blend ?? "normal",
     color: init.color ?? "#1c1815",
     premium: init.premium ?? false,
     label: init.label,
@@ -290,6 +297,7 @@ export function duplicateClip(project: Project, clipId: string): Project {
     filter: { ...found.clip.filter },
     transform: { ...found.clip.transform },
     text: found.clip.text ? { ...found.clip.text } : null,
+    shape: found.clip.shape ? { ...found.clip.shape } : null,
   };
   copy.start = resolveCollision(found.track.clips, copy, copy.start);
   return addClip(project, found.track.id, copy);
@@ -451,6 +459,29 @@ export function applySilenceCuts(
   });
 }
 
+export function createShapeClip(kind: ShapeKind, start: number, duration = 3): Clip {
+  const option = shapeById(kind);
+  return createClip({
+    kind: "shape",
+    start: Math.max(0, start),
+    duration,
+    label: `Forma · ${option.name}`,
+    shape: { ...DEFAULT_SHAPE, kind },
+    premium: option.premium,
+  });
+}
+
+/** Sobreposições procedurais vivem na própria trilha "Formas", sem empurrar o vídeo principal. */
+export function addShapeClip(project: Project, clip: Clip): Project {
+  const existing = project.tracks.find(
+    (track) => track.kind === "video" && track.name.startsWith("Formas"),
+  );
+  const track = existing ?? createTrack("video", "Formas");
+  const base = existing ? project : touch({ ...project, tracks: [...project.tracks, track] });
+  const placed: Clip = { ...clip, start: resolveCollision(track.clips, clip, clip.start) };
+  return addClip(base, track.id, placed);
+}
+
 export function premiumItems(project: Project): string[] {
   const labels = new Set<string>();
   for (const clip of allClips(project)) {
@@ -458,6 +489,9 @@ export function premiumItems(project: Project): string[] {
     if (isPremiumFilter(clip.filter.preset)) labels.add(`Filtro ${clip.filter.preset}`);
     if (clip.transition === "spin" || clip.transition === "glitch") {
       labels.add(`Transição ${clip.transition}`);
+    }
+    if (clip.shape && shapeById(clip.shape.kind).premium) {
+      labels.add(`Forma ${shapeById(clip.shape.kind).name}`);
     }
   }
   return [...labels];

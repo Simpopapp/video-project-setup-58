@@ -442,9 +442,11 @@ export function Timeline({
                         backgroundColor:
                           clip.kind === "color"
                             ? clip.color
-                            : isSelected
-                              ? "var(--color-clip-active)"
-                              : "var(--color-clip)",
+                            : clip.kind === "shape" && clip.shape
+                              ? clip.shape.color
+                              : isSelected
+                                ? "var(--color-clip-active)"
+                                : "var(--color-clip)",
                         backgroundImage: thumb ? `url(${thumb})` : undefined,
                         backgroundSize: "cover",
                         backgroundPosition: "center",
