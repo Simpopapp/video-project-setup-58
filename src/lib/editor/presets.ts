@@ -1,7 +1,10 @@
 import type {
   AspectRatio,
+  BlendMode,
   EffectKind,
   FilterSettings,
+  ShapeKind,
+  ShapeSettings,
   Template,
   TextSettings,
   TransitionKind,
@@ -181,6 +184,54 @@ export const EFFECTS: { id: EffectKind; name: string; premium: boolean }[] = [
   { id: "flash", name: "Flash", premium: false },
   { id: "grain", name: "Grão de filme", premium: false },
 ];
+
+export interface ShapeOption {
+  id: ShapeKind;
+  name: string;
+  premium: boolean;
+}
+
+export const SHAPES: ShapeOption[] = [
+  { id: "rect", name: "Retângulo", premium: false },
+  { id: "ellipse", name: "Elipse", premium: false },
+  { id: "triangle", name: "Triângulo", premium: false },
+  { id: "star", name: "Estrela", premium: false },
+  { id: "line", name: "Linha", premium: false },
+  { id: "ring", name: "Anel", premium: true },
+];
+
+export const DEFAULT_SHAPE: ShapeSettings = {
+  kind: "rect",
+  color: "#f2a94b",
+  color2: "#ff5fa2",
+  gradient: false,
+  stroke: "#100d0a",
+  strokeWidth: 0,
+};
+
+export function shapeById(id: ShapeKind): ShapeOption {
+  return SHAPES.find((item) => item.id === id) ?? SHAPES[0]!;
+}
+
+export const BLEND_MODES: { id: BlendMode; name: string; hint: string }[] = [
+  { id: "normal", name: "Normal", hint: "cobre o que está embaixo" },
+  { id: "multiply", name: "Multiplicar", hint: "escurece com a imagem de baixo" },
+  { id: "screen", name: "Tela", hint: "clareia com a imagem de baixo" },
+  { id: "overlay", name: "Sobrepor", hint: "contraste misturado" },
+  { id: "darken", name: "Escurecer", hint: "mantém o mais escuro" },
+  { id: "lighten", name: "Clarear", hint: "mantém o mais claro" },
+  { id: "color-dodge", name: "Subexpor", hint: "brilho estourado" },
+  { id: "difference", name: "Diferença", hint: "inverte contra o fundo" },
+];
+
+/** "normal" não existe no canvas: o padrão do contexto é "source-over". */
+export function blendOperation(mode: BlendMode): GlobalCompositeOperation {
+  return mode === "normal" ? "source-over" : mode;
+}
+
+export function blendModeName(mode: BlendMode): string {
+  return BLEND_MODES.find((item) => item.id === mode)?.name ?? "Normal";
+}
 
 export interface FontOption {
   id: string;

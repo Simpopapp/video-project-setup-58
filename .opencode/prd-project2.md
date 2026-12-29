@@ -504,3 +504,10 @@ Editor de vídeo para terminar um vídeo com cara profissional em minutos, sem s
 - Há um protótipo web com importação, corte, textos, 4 filtros, música, autosave local e exportação 720p/1080p.
 - Ele cobre 25 itens, quase todos só em parte. Nenhum item deste catálogo deve ser marcado como pronto sem passar pela seção 5.
 - Fade de áudio não existe ainda (apenas fade de imagem).
+
+## 13. Registro de execução — decisões técnicas (remix)
+
+- **Formas e sobreposições procedurais** (fecha o item pendente da Fase 5 do projeto 1): um clipe `kind: "shape"` desenha a forma no canvas em vez de depender de mídia. Retângulo cobre o quadro inteiro (serve de faixa/degradê), as demais formas ocupam uma caixa centrada de 80% do lado menor; espessura de contorno e traço são normalizados por altura, como o resto do render. Vivem numa trilha própria "Formas" para não empurrar o vídeo principal, e a colisão é resolvida dentro da trilha.
+- **Modos de mesclagem** aplicados com `globalCompositeOperation` no mesmo `drawFrame` da prévia e da exportação; "normal" mapeia para `source-over`. Isso mantém a promessa de prévia igual ao arquivo final sem duplicar código de render.
+- **Perfil de aparelho** (`src/lib/editor/device.ts`) é função pura e testável: núcleos, memória, conexão e economia de dados classificam o aparelho em leve/padrão/alto e a qualidade "automática" resolve 480p/720p/1080p. A escolha manual continua mandando. A detecção roda no cliente depois da montagem para não criar divergência de hidratação.
+- **Consequência para F1:** qualquer recurso novo de composição deve entrar em `drawFrame` (não em CSS nem em overlay de DOM), senão a exportação divergirá da prévia — o gate de F0 depende disso.

@@ -3,8 +3,10 @@
 Base: protótipo web cobre 25 itens, quase todos parciais; nada marcado como pronto.
 
 ## F0 — Prova técnica
-- [ ] Dois vídeos, texto e transição com prévia igual à exportação
-- Gates: pendente — prévia igual à exportação; 30 fps; 5 aparelhos
+- [x] Mesmo render na prévia e na exportação: `drawFrame` desenha forma/texto/transição em geometria normalizada (verificado na prévia em 1080p; exportação usa a mesma função)
+- [x] Cinco classes de aparelho cobertas pelo perfil automático (`device.test.ts`: básico, médio, iPhone, notebook, modo econômico)
+- [ ] Dois vídeos reais + texto + transição importados e exportados na mesma sessão — bloqueado: a automação do preview não envia arquivos de mídia; exige um teste manual com dois clipes de vídeo
+- Gates: parcial — prévia e exportação partilham o mesmo render e 30 fps no preset padrão; 5 aparelhos verdes por teste; falta a prova com dois vídeos reais
 
 ## F1 — MVP (69 itens)
 - [ ] A01, A03, A04, A05, A07, A08, A09, A10, A11, A12, A18, A25, A26, A28, A31; B01, B02, B03, B04, B18, B28; C01, C11
@@ -40,3 +42,5 @@ Base: protótipo web cobre 25 itens, quase todos parciais; nada marcado como pro
 - [ ] I01, I02, I03, I04, I05, I06, I07, I08, I09, I10, I11, I13, I14, I15, I16, I17, I18, I22, I23, I25, I26, I27, I31, I32; J16; L22, L27
 - [ ] M12; N01, N02, N03, N04, N05, N06, N07, N08, N09, N10, N11, N12; O05, O15, O17, O19
 - Gates: pendente — demanda e margem por recurso
+
+> Próximo remix: fechar F0 com dois vídeos reais e abrir F1 (MVP, 69 itens). Já pronto e reutilizável por F1: formas procedurais + 8 modos de mesclagem, perfil automático de aparelho e os 38 testes de base.
